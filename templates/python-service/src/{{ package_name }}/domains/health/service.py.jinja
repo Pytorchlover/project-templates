@@ -1,0 +1,12 @@
+"""Health check logic."""
+
+from __future__ import annotations
+
+from {{ package_name }} import __version__
+from {{ package_name }}.core.config import get_settings
+from {{ package_name }}.domains.health.schemas import HealthResponse
+
+
+def check_health() -> HealthResponse:
+    settings = get_settings()
+    return HealthResponse(status="ok", env=settings.env, version=__version__)

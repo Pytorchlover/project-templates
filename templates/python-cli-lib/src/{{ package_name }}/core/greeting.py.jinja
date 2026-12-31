@@ -1,0 +1,10 @@
+"""Example pure domain helper."""
+
+from __future__ import annotations
+
+
+def format_greeting(name: str) -> str:
+    cleaned = name.strip()
+    if not cleaned:
+        raise ValueError("name must not be empty")
+    return f"Hello, {cleaned}!"

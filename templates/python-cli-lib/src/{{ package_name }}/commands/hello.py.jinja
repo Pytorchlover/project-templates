@@ -1,0 +1,18 @@
+"""Example `hello` subcommand."""
+
+from __future__ import annotations
+
+import argparse
+
+from {{ package_name }}.core.greeting import format_greeting
+
+
+def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    parser = subparsers.add_parser("hello", help="Print a greeting")
+    parser.add_argument("--name", default="world", help="Name to greet")
+    parser.set_defaults(handler=run)
+
+
+def run(args: argparse.Namespace) -> int:
+    print(format_greeting(args.name))
+    return 0

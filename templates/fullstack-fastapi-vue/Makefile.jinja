@@ -1,0 +1,33 @@
+.PHONY: sync dev-backend dev-web lint format test-backend test-web openapi check-openapi check
+
+sync:
+	cd backend && uv sync --group dev
+	cd web && pnpm install
+
+dev-backend:
+	cd backend && uv run uvicorn {{ package_name }}.api:app --reload --host 127.0.0.1 --port {{ api_port }}
+
+dev-web:
+	cd web && pnpm run dev
+
+format:
+	cd backend && uv run ruff check --fix . && uv run ruff format .
+	cd web && pnpm run format
+
+lint:
+	cd backend && uv run ruff check . && uv run ruff format --check . && uv run lint-imports
+	cd web && pnpm run lint && pnpm run typecheck
+
+test-backend:
+	cd backend && uv run pytest -q
+
+test-web:
+	cd web && pnpm run test && pnpm run build
+
+openapi:
+	cd web && pnpm run generate:openapi
+
+check-openapi:
+	cd web && pnpm run check:openapi
+
+check: lint test-backend check-openapi test-web

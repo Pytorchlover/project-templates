@@ -1,0 +1,45 @@
+# {{ project_name }} — Agent Guardrails
+
+`CLAUDE.md` references this file only. Experiment layout, layer boundaries, and
+artifact hygiene are enforced by `tests/test_architecture_contracts.py`.
+
+## Directory Contract
+
+```text
+configs/                  # Declarative YAML experiment configs (no hardcoded hyperparams)
+scripts/                  # Thin runnable entrypoints (train, eval, export)
+src/{{ package_name }}/
+├── __init__.py           # Version only
+├── config.py             # Typed config schema & YAML loader
+├── data/                 # Datasets, loaders, transforms
+├── models/               # Model definitions (MUST NOT import train/ or infer/)
+├── train/                # Training loops & optimization
+├── eval/                 # Metrics & evaluation logic
+└── infer/                # Inference & serving wrappers
+tests/                    # Unit tests + test_architecture_contracts.py
+docs/
+├── README.md             # Living docs index
+├── decisions/            # Architecture Decision Records
+└── experiments/          # Experiment logs & ablations
+outputs/                  # Git-ignored runtime artifacts, logs, checkpoints
+```
+
+## Non-Negotiable Rules
+
+1. **No Stray Scripts or Root Docs**: Never place `run_v2.py`, `test.py`, or ad-hoc
+   `.md` files in the repo root. Reusable code belongs in `src/{{ package_name }}/`,
+   entrypoints in `scripts/`, experiment notes in `docs/experiments/`.
+2. **Never Commit Weights or Data**: Keep datasets, checkpoints, and videos in
+   git-ignored `data/` and `outputs/` directories.
+3. **One-Way Dependencies**: `models/` never imports `train/` or `infer/`; nothing
+   under `src/{{ package_name }}/` imports from `scripts/`.
+4. **Config-Driven Runs**: Hyperparameters live in `configs/*.yaml`, not scattered
+   magic numbers inside scripts.
+5. **Size Limits**: Modules <= 400 lines, functions <= 80 lines. Split cleanly rather
+   than relaxing contracts.
+
+## Verification
+
+```bash
+make check
+```

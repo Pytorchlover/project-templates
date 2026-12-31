@@ -1,0 +1,25 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Quick Start
+
+```bash
+uv sync --group dev
+uv run python scripts/train.py --config configs/baseline.yaml
+make check
+```
+
+Optional ML stack (e.g. PyTorch) can be installed via:
+
+```bash
+uv sync --extra ml
+```
+
+## Layout
+
+- `configs/`: Declarative YAML experiment configs
+- `scripts/`: Thin CLI runners (`train.py`, `eval.py`, etc.)
+- `src/{{ package_name }}/`: Reusable library (`data/`, `models/`, `train/`, `eval/`, `infer/`)
+- `tests/test_architecture_contracts.py`: Enforces clean structure & weight hygiene
+- `docs/`: [docs/README.md](docs/README.md)

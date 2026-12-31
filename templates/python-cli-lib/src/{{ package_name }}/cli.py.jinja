@@ -1,0 +1,28 @@
+"""CLI entry point for {{ project_name }}."""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Sequence
+
+from {{ package_name }}.commands import hello
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="{{ project_slug }}",
+        description="{{ project_name }} CLI",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    hello.register(subparsers)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.handler(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

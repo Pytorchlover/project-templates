@@ -1,0 +1,117 @@
+"""Executable architecture guardrails for {{ project_name }}."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+from fastapi.routing import APIRoute
+
+from {{ package_name }}.api import app
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PKG_ROOT = REPO_ROOT / "src" / "{{ package_name }}"
+ALLOWED_ROOT_DOCS = frozenset({"README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md"})
+ALLOWED_TOP_LEVEL_PY = frozenset({"__init__.py", "api.py"{% if include_worker %}, "worker.py"{% endif %}})
+MAX_FILE_LINES = 400
+MAX_FUNCTION_LINES = 80
+
+
+def _iter_pkg_py() -> list[Path]:
+    return sorted(p for p in PKG_ROOT.rglob("*.py") if "__pycache__" not in p.parts)
+
+
+def _imported_modules(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    imports: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imports.add(node.module)
+    return imports
+
+
+def test_no_stray_root_files() -> None:
+    stray_docs = sorted(
+        p.name for p in REPO_ROOT.glob("*.md") if p.name not in ALLOWED_ROOT_DOCS
+    )
+    stray_py = sorted(p.name for p in REPO_ROOT.glob("*.py"))
+    assert stray_docs == [], (
+        f"Move loose root markdown into docs/plans/ or docs/decisions/: {stray_docs}"
+    )
+    assert stray_py == [], f"Move root Python files into domains/: {stray_py}"
+
+
+def test_no_new_top_level_package_modules() -> None:
+    current = {p.name for p in PKG_ROOT.glob("*.py")}
+    unexpected = sorted(current - ALLOWED_TOP_LEVEL_PY)
+    assert unexpected == [], (
+        f"Place new modules in core/ or domains/<domain>/: {unexpected}"
+    )
+
+
+def test_domain_logic_never_imports_http_routers() -> None:
+    violations: list[str] = []
+    domains_dir = PKG_ROOT / "domains"
+    for path in sorted(domains_dir.rglob("*.py")):
+        if path.name == "api.py":
+            continue
+        for mod in sorted(_imported_modules(path)):
+            if mod == "{{ package_name }}.api" or mod.endswith(".api"):
+                violations.append(f"{path.relative_to(REPO_ROOT)} -> {mod}")
+    assert violations == [], (
+        f"Domain logic must not import api.py routers: {violations}"
+    )
+{% if include_worker %}
+
+def test_worker_never_imports_http_routers() -> None:
+    violations: list[str] = []
+    targets = [PKG_ROOT / "worker.py", *(PKG_ROOT / "worker_runtime").rglob("*.py")]
+    for path in sorted(targets):
+        if not path.is_file():
+            continue
+        for mod in sorted(_imported_modules(path)):
+            if mod == "{{ package_name }}.api" or mod.endswith(".api"):
+                violations.append(f"{path.relative_to(REPO_ROOT)} -> {mod}")
+    assert violations == [], (
+        f"Worker runtime must call domain services, never HTTP routers: {violations}"
+    )
+{% endif %}
+
+def test_all_api_routes_declare_response_model() -> None:
+    missing: list[str] = []
+    for route in app.routes:
+        if not isinstance(route, APIRoute):
+            continue
+        if not route.path.startswith("/api/"):
+            continue
+        if route.response_model is None:
+            missing.append(f"{','.join(sorted(route.methods))} {route.path}")
+    assert missing == [], (
+        f"Every /api/* route must declare an explicit response_model: {missing}"
+    )
+
+
+def test_file_and_function_size_limits() -> None:
+    file_violations: list[str] = []
+    fn_violations: list[str] = []
+    for path in _iter_pkg_py():
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        lines = path.read_text(encoding="utf-8").splitlines()
+        if len(lines) > MAX_FILE_LINES:
+            file_violations.append(f"{rel}: {len(lines)} > {MAX_FILE_LINES}")
+        tree = ast.parse("\n".join(lines), filename=rel)
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                span = (node.end_lineno or node.lineno) - node.lineno + 1
+                if span > MAX_FUNCTION_LINES:
+                    fn_violations.append(
+                        f"{rel}:{node.name}: {span} > {MAX_FUNCTION_LINES}"
+                    )
+    assert file_violations == [], (
+        f"Split oversized modules into schemas/queries/service/api: {file_violations}"
+    )
+    assert fn_violations == [], (
+        f"Extract helpers from oversized functions: {fn_violations}"
+    )

@@ -1,0 +1,24 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Quick Start
+
+```bash
+uv sync --group dev
+make check
+make dev
+```
+
+## Useful Commands
+
+- `make dev` — Run FastAPI with hot reload on port `{{ api_port }}`
+{% if include_worker -%}
+- `make worker` — Run a single background worker tick
+{% endif -%}
+- `make openapi` — Export deterministic OpenAPI schema to stdout
+- `make check` — Run Ruff lint/format, `import-linter`, and pytest (including architecture contracts)
+
+## Architecture
+
+See [AGENTS.md](AGENTS.md) and [docs/README.md](docs/README.md).

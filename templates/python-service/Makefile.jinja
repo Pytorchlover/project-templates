@@ -1,0 +1,29 @@
+.PHONY: sync dev lint format arch test check openapi{% if include_worker %} worker{% endif %}
+
+sync:
+	uv sync --group dev
+
+dev:
+	uv run uvicorn {{ package_name }}.api:app --reload --host 127.0.0.1 --port {{ api_port }}
+{% if include_worker %}
+worker:
+	uv run python -m {{ package_name }}.worker --once
+{% endif %}
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+
+format:
+	uv run ruff check --fix .
+	uv run ruff format .
+
+arch:
+	uv run lint-imports
+
+test:
+	uv run pytest -q
+
+openapi:
+	uv run python -m {{ package_name }}.scripts.export_openapi
+
+check: lint arch test

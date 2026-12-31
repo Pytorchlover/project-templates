@@ -1,0 +1,11 @@
+"""Inference wrapper around baseline models."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from {{ package_name }}.models.baseline import LinearBaseline
+
+
+def predict_batch(model: LinearBaseline, values: Sequence[float]) -> list[float]:
+    return [model.predict(v) for v in values]

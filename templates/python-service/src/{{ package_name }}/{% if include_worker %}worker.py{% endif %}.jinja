@@ -1,0 +1,26 @@
+"""Background worker entrypoint (isolated from HTTP routers)."""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Sequence
+
+from {{ package_name }}.core.logging import configure_logging
+from {{ package_name }}.worker_runtime.runner import run_once
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="{{ project_name }} worker")
+    parser.add_argument(
+        "--once",
+        action="store_true",
+        help="Run a single worker cycle and exit",
+    )
+    args = parser.parse_args(argv)
+    configure_logging()
+    run_once()
+    return 0 if args.once else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

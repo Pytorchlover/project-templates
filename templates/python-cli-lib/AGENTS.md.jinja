@@ -1,0 +1,41 @@
+# {{ project_name }} — Agent Guardrails
+
+`CLAUDE.md` references this file only. Architecture boundaries, file-size limits,
+and root-directory hygiene are enforced by automated tests (`make check`).
+
+## Directory Contract
+
+```text
+src/{{ package_name }}/
+├── __init__.py       # Package version & public exports only
+├── cli.py            # Thin CLI argument parser & subcommand dispatch
+├── commands/         # One module per CLI subcommand (parses args, formats output)
+└── core/             # Pure business logic (MUST NOT import cli.py or commands/)
+tests/                # Unit tests + test_architecture_contracts.py
+docs/
+├── README.md         # Living documentation index
+├── decisions/        # Architecture Decision Records (ADRs)
+└── plans/            # Active implementation plans
+```
+
+## Non-Negotiable Rules
+
+1. **No Root Litter**: Never create loose `.md`, `.py`, or `.sh` files in the
+   repository root. Put notes/plans in `docs/plans/` and ADRs in `docs/decisions/`.
+2. **Respect Layering**: `core/` stays framework-free and never imports `cli` or
+   `commands/`. Put reusable logic in `core/`, CLI wiring in `commands/`.
+3. **Minimal Necessary Change**: Modify only files directly needed for the task.
+   Do not introduce speculative abstractions, unused helpers, or swallowed errors.
+4. **Stay Within Size Limits**: Keep modules <= 400 lines and functions <= 80 lines.
+   When a test fails with a size or boundary error, follow its split hint instead
+   of relaxing the limit.
+
+## Verification (Run Before Finishing)
+
+```bash
+make check
+# Equivalent commands:
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -q
+```

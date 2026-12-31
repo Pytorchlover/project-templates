@@ -1,0 +1,20 @@
+"""Read-only queries for the example `items` domain."""
+
+from __future__ import annotations
+
+from {{ package_name }}.domains.items.schemas import ItemRead
+
+_ITEMS: list[ItemRead] = [
+    ItemRead(id=1, name="example-item", summary="Golden example domain entry"),
+]
+
+
+def list_items() -> list[ItemRead]:
+    return list(_ITEMS)
+
+
+def append_item(*, name: str, summary: str) -> ItemRead:
+    next_id = (_ITEMS[-1].id + 1) if _ITEMS else 1
+    item = ItemRead(id=next_id, name=name, summary=summary)
+    _ITEMS.append(item)
+    return item

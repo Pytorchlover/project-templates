@@ -1,0 +1,19 @@
+"""Business orchestration for the example `items` domain."""
+
+from __future__ import annotations
+
+from {{ package_name }}.domains.items.queries import append_item, list_items
+from {{ package_name }}.domains.items.schemas import (
+    ItemCreate,
+    ItemListResponse,
+    ItemRead,
+)
+
+
+def get_item_list() -> ItemListResponse:
+    items = list_items()
+    return ItemListResponse(items=items, total=len(items))
+
+
+def create_item(payload: ItemCreate) -> ItemRead:
+    return append_item(name=payload.name.strip(), summary=payload.summary.strip())

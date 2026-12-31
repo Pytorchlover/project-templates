@@ -1,0 +1,32 @@
+"""Typed experiment configuration loader."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+
+@dataclass(frozen=True)
+class ExperimentConfig:
+    experiment_name: str
+    seed: int = 42
+    epochs: int = 3
+    learning_rate: float = 0.05
+    scale: float = 2.0
+    bias: float = 0.5
+
+
+def load_config(path: Path) -> ExperimentConfig:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"Expected a YAML mapping in {path}")
+    return ExperimentConfig(
+        experiment_name=str(raw["experiment_name"]),
+        seed=int(raw.get("seed", 42)),
+        epochs=int(raw.get("epochs", 3)),
+        learning_rate=float(raw.get("learning_rate", 0.05)),
+        scale=float(raw.get("scale", 2.0)),
+        bias=float(raw.get("bias", 0.5)),
+    )

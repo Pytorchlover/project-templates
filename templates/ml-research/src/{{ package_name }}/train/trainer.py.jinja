@@ -1,0 +1,28 @@
+"""Baseline training orchestration."""
+
+from __future__ import annotations
+
+from {{ package_name }}.config import ExperimentConfig
+from {{ package_name }}.data.dataset import build_synthetic_dataset
+from {{ package_name }}.eval.metrics import mean_squared_error
+from {{ package_name }}.models.baseline import LinearBaseline
+
+
+def run_training(cfg: ExperimentConfig) -> dict[str, float | str | int]:
+    samples = build_synthetic_dataset(scale=cfg.scale, bias=cfg.bias)
+    model = LinearBaseline()
+    n = float(len(samples))
+    for _ in range(cfg.epochs):
+        grad_w = sum(2.0 * (model.predict(s.x) - s.y) * s.x for s in samples) / n
+        grad_b = sum(2.0 * (model.predict(s.x) - s.y) for s in samples) / n
+        model.weight -= cfg.learning_rate * grad_w * 0.1
+        model.bias -= cfg.learning_rate * grad_b * 0.1
+    preds = [model.predict(s.x) for s in samples]
+    targets = [s.y for s in samples]
+    return {
+        "experiment_name": cfg.experiment_name,
+        "epochs": cfg.epochs,
+        "mse": round(mean_squared_error(preds, targets), 6),
+        "weight": round(model.weight, 6),
+        "bias": round(model.bias, 6),
+    }

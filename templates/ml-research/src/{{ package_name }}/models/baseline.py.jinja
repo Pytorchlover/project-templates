@@ -1,0 +1,14 @@
+"""Minimal baseline model stub."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass
+class LinearBaseline:
+    weight: float = 0.0
+    bias: float = 0.0
+
+    def predict(self, x: float) -> float:
+        return self.weight * x + self.bias

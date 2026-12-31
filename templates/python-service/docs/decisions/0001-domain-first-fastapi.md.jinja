@@ -1,0 +1,17 @@
+# 0001. Domain-First FastAPI Architecture
+
+## Decision
+
+Organize the backend vertically by coarse-grained business domains under
+`src/{{ package_name }}/domains/<domain>/`, with a shared `core/` infrastructure
+package and a thin top-level `api.py` router assembler.
+
+## Dependency Rules
+
+- `core/` never imports `domains/` or `api.py`.
+- Inside each domain: `schemas.py -> queries.py -> service.py -> api.py`.
+{% if include_worker -%}
+- `worker.py` and `worker_runtime/` call domain services/queries and never import
+  HTTP routers.
+{% endif -%}
+- Every `/api/*` endpoint declares an explicit `response_model`.

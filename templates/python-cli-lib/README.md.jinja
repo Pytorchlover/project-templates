@@ -1,0 +1,19 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Quick Start
+
+```bash
+uv sync --group dev
+uv run {{ project_slug }} hello --name world
+make check
+```
+
+## Layout
+
+- `src/{{ package_name }}/cli.py`: CLI entry point
+- `src/{{ package_name }}/commands/`: Subcommand handlers
+- `src/{{ package_name }}/core/`: Pure reusable logic (zero CLI coupling)
+- `tests/test_architecture_contracts.py`: Automated structure & size guardrails
+- `docs/`: Living documentation ([docs/README.md](docs/README.md))

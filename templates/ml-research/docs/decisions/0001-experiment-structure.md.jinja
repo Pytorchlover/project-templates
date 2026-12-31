@@ -1,0 +1,12 @@
+# 0001. Experiment Repository Structure
+
+## Decision
+
+Separate reusable research code (`src/{{ package_name }}/`) from declarative configs
+(`configs/`), thin launch scripts (`scripts/`), and git-ignored artifacts (`outputs/`).
+
+## Boundaries
+
+- `src/{{ package_name }}/models/` stays pure and never imports `train/` or `infer/`.
+- `src/{{ package_name }}/` never imports from `scripts/`.
+- Model weights and raw datasets are never committed to version control.

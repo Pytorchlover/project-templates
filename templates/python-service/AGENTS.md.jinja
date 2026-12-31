@@ -1,0 +1,51 @@
+# {{ project_name }} — Agent Guardrails
+
+`CLAUDE.md` references this file only. Architecture boundaries, dependency
+direction, OpenAPI contracts, and file-size ceilings are enforced automatically
+by `make check` (`tests/test_architecture_contracts.py` + `import-linter`).
+
+## Directory Contract (Domain-First FastAPI)
+
+```text
+src/{{ package_name }}/
+├── __init__.py          # Version only
+├── api.py               # Pure FastAPI app assembly & router mounting
+{% if include_worker -%}
+├── worker.py            # Worker process entrypoint (calls worker_runtime only)
+{% endif -%}
+├── core/                # Cross-cutting infrastructure (config, logging, db, auth)
+├── domains/             # Coarse-grained business domains (aim for 4–10 domains)
+│   ├── health/          # Example domain: schemas.py -> service.py -> api.py
+│   └── items/           # Golden example: schemas -> queries -> service -> api
+{% if include_worker -%}
+├── worker_runtime/      # Background execution loops (MUST NOT import HTTP routers)
+{% endif -%}
+└── scripts/             # One-off ops/export scripts (e.g. export_openapi.py)
+tests/                   # Automated tests + test_architecture_contracts.py
+docs/
+├── README.md            # Living documentation index
+├── decisions/           # Architecture Decision Records (ADRs)
+└── plans/               # Active implementation plans
+```
+
+## Non-Negotiable Rules
+
+1. **No New Top-Level `.py` Files**: Every new feature goes inside an existing or
+   coarse-grained domain package under `src/{{ package_name }}/domains/<domain>/`.
+2. **One-Way Domain Layering**: Inside each domain, dependencies flow strictly
+   `schemas.py -> queries.py -> service.py -> api.py`.
+   - `api.py` holds HTTP routes only (Pydantic validation, auth, calling service).
+   - `core/` never imports `domains/` or `api.py`.
+{% if include_worker -%}
+   - `worker.py` and `worker_runtime/` never import `api.py` or `domains/*/api.py`.
+{% endif -%}
+3. **Explicit Response Models**: Every `/api/*` endpoint must declare `response_model`.
+4. **No Root Litter**: Never drop ad-hoc `.md` or `.py` files in the repo root.
+5. **Minimal Necessary Change & Size Limits**: Modules <= 400 lines, functions <= 80
+   lines, Ruff complexity <= 12. Split by responsibility rather than relaxing gates.
+
+## Verification (Run Before Finishing)
+
+```bash
+make check
+```

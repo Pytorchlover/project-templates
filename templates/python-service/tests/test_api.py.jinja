@@ -1,0 +1,54 @@
+"""HTTP API and OpenAPI smoke tests for {{ project_name }}."""
+
+from __future__ import annotations
+
+import json
+
+from fastapi.testclient import TestClient
+
+from {{ package_name }}.api import app
+from {{ package_name }}.scripts.export_openapi import render_openapi_json
+{%- if include_worker %}
+from {{ package_name }}.worker_runtime.runner import run_once
+{%- endif %}
+
+client = TestClient(app)
+
+
+def test_health_endpoint() -> None:
+    resp = client.get("/api/v1/health")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "ok"
+
+
+def test_items_roundtrip() -> None:
+    before = client.get("/api/v1/items")
+    assert before.status_code == 200
+    initial_total = before.json()["total"]
+
+    created = client.post(
+        "/api/v1/items",
+        json={"name": "smoke-item", "summary": "created in test"},
+    )
+    assert created.status_code == 201
+    assert created.json()["name"] == "smoke-item"
+
+    after = client.get("/api/v1/items")
+    assert after.status_code == 200
+    assert after.json()["total"] == initial_total + 1
+
+
+def test_openapi_export_is_deterministic() -> None:
+    first = render_openapi_json()
+    second = render_openapi_json()
+    assert first == second
+    schema = json.loads(first)
+    assert "/api/v1/health" in schema["paths"]
+    assert "/api/v1/items" in schema["paths"]
+{%- if include_worker %}
+
+
+def test_worker_run_once() -> None:
+    assert run_once() >= 1
+{%- endif %}

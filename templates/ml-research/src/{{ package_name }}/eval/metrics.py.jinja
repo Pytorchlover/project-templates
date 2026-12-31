@@ -1,0 +1,11 @@
+"""Basic numeric evaluation helpers."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+
+def mean_squared_error(preds: Sequence[float], targets: Sequence[float]) -> float:
+    if len(preds) != len(targets) or not preds:
+        raise ValueError("preds and targets must be non-empty and have equal length")
+    return sum((p - t) ** 2 for p, t in zip(preds, targets, strict=True)) / len(preds)

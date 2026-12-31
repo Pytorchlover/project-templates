@@ -1,0 +1,6 @@
+experiment_name: baseline
+seed: 42
+epochs: 3
+learning_rate: 0.05
+scale: 2.0
+bias: 0.5

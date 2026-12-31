@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "{{ project_slug }}-backend"
+version = "0.1.0"
+description = "{{ description }}"
+authors = [{ name = "{{ author_name }}" }]
+requires-python = ">={{ python_version }}"
+dependencies = [
+  "fastapi>=0.115",
+  "pydantic-settings>=2.6",
+  "uvicorn>=0.32",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.27",
+  "import-linter>=2.1",
+  "pytest>=8.3",
+  "ruff>=0.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/{{ package_name }}"]
+
+[tool.ruff]
+target-version = "py{{ python_version.replace('.', '') }}"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C90", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.pylint]
+max-statements = 50
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "{{ package_name }}"
+
+[[tool.importlinter.contracts]]
+name = "Core infrastructure must not depend on domains or HTTP routers"
+type = "forbidden"
+source_modules = ["{{ package_name }}.core"]
+forbidden_modules = [
+  "{{ package_name }}.domains",
+  "{{ package_name }}.api",
+{% if include_worker %}
+  "{{ package_name }}.worker",
+  "{{ package_name }}.worker_runtime",
+{% endif %}
+]
+{% if include_worker %}
+
+[[tool.importlinter.contracts]]
+name = "Worker runtime must not depend on HTTP API assembly"
+type = "forbidden"
+source_modules = [
+  "{{ package_name }}.worker",
+  "{{ package_name }}.worker_runtime",
+]
+forbidden_modules = ["{{ package_name }}.api"]
+{% endif %}

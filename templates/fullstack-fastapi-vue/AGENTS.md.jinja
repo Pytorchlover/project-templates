@@ -1,0 +1,61 @@
+# {{ project_name }} — Agent Guardrails
+
+`CLAUDE.md` references this file only. Backend domain boundaries, OpenAPI-to-TS
+sync, and frontend design/size ratchets are enforced automatically by `make check`.
+
+## Directory Contract
+
+```text
+backend/
+├── pyproject.toml
+├── src/{{ package_name }}/
+│   ├── __init__.py          # Version only
+│   ├── api.py               # FastAPI app assembly & router mounting only
+{% if include_worker -%}
+│   ├── worker.py            # Worker entrypoint (never imports HTTP routers)
+{% endif -%}
+│   ├── core/                # Shared infra (config, logging, db, security)
+│   ├── domains/             # Coarse-grained business domains (4–10 max)
+│   │   ├── health/          # schemas.py -> service.py -> api.py
+│   │   └── items/           # Golden example: schemas -> queries -> service -> api
+{% if include_worker -%}
+│   ├── worker_runtime/      # Background loops (calls domain services/queries)
+{% endif -%}
+│   └── scripts/             # One-off ops & export_openapi.py
+└── tests/                   # Backend tests + test_architecture_contracts.py
+web/
+├── scripts/sync-openapi.mjs # Exports backend OpenAPI -> src/generated/openapi.ts
+└── src/
+    ├── styles/tokens.css    # Single source of truth for colors/radii/type scale
+    ├── api/                 # Typed HTTP client wrappers
+    ├── generated/           # Auto-generated OpenAPI TypeScript types (do not edit)
+    ├── composables/         # Reusable stateful Vue composables (use*.ts)
+    ├── components/<domain>/ # Focused UI components (<= 350 lines each)
+    ├── views/               # Route-level page views
+    └── designContracts.test.ts
+docs/
+├── README.md                # Living documentation index
+├── decisions/               # Architecture Decision Records (ADRs)
+└── plans/                   # Active implementation plans
+```
+
+## Non-Negotiable Rules
+
+1. **No Root Litter**: Never create ad-hoc `.md` or `.py` files at repo root.
+2. **Backend Domain Boundaries**: No new top-level `.py` files under
+   `backend/src/{{ package_name }}/`. Keep `schemas -> queries -> service -> api`
+   strictly one-way; `core/` never imports `domains/`; every `/api/*` route must
+   declare `response_model`.
+3. **OpenAPI Single Source of Truth**: After changing backend API schemas or
+   routes, run `make openapi` so `web/src/generated/openapi.ts` stays in sync.
+4. **Frontend Guardrails**: Use CSS custom properties from `web/src/styles/tokens.css`
+   (no raw `#hex` colors in components), keep font sizes >= 12px, respect
+   `prefers-reduced-motion`, and keep `.vue`/`.ts` files <= 350 lines.
+5. **Minimal Necessary Change**: Change only files directly needed for the task;
+   never relax architecture or design contract limits.
+
+## Verification (Run Before Finishing)
+
+```bash
+make check
+```

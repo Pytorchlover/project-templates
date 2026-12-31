@@ -1,0 +1,14 @@
+# 0001. Architecture Boundaries
+
+## Decision
+
+`{{ project_name }}` uses a strict `src/` layout split into `core/` and `commands/`:
+
+- `src/{{ package_name }}/core/` contains pure, framework-free domain logic.
+- `src/{{ package_name }}/commands/` handles CLI flags, I/O, and exit codes.
+- `src/{{ package_name }}/cli.py` wires subcommands only.
+
+## Enforcement
+
+`tests/test_architecture_contracts.py` blocks stray root files, new top-level
+modules, reverse imports from `core/` into CLI modules, and oversized files/functions.

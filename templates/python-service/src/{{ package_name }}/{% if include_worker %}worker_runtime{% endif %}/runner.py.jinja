@@ -1,0 +1,15 @@
+"""Minimal worker cycle demonstrating domain service invocation."""
+
+from __future__ import annotations
+
+import logging
+
+from {{ package_name }}.domains.items.service import get_item_list
+
+logger = logging.getLogger(__name__)
+
+
+def run_once() -> int:
+    snapshot = get_item_list()
+    logger.info("Worker tick observed %d items", snapshot.total)
+    return snapshot.total

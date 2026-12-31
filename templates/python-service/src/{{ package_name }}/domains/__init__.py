@@ -1,0 +1,1 @@
+"""Coarse-grained business domains."""

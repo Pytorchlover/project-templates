@@ -1,0 +1,15 @@
+# 0001. Full-Stack Architecture & Contract Boundaries
+
+## Decision
+
+- Backend (`backend/src/{{ package_name }}/`) follows a Domain-First FastAPI layout
+  (`core/` + coarse-grained `domains/<domain>/{schemas,queries,service,api}.py`).
+- Frontend (`web/src/`) separates views, domain components, composables, and
+  typed API wrappers, driven by CSS design tokens in `web/src/styles/tokens.css`.
+- Backend OpenAPI is the single source of truth for frontend API types via
+  `web/scripts/sync-openapi.mjs` (`web/src/generated/openapi.ts`).
+
+## Enforcement
+
+- Backend: `backend/tests/test_architecture_contracts.py` + `import-linter` + Ruff
+- Frontend: `web/src/designContracts.test.ts` + ESLint size/complexity limits + `pnpm run check:openapi`

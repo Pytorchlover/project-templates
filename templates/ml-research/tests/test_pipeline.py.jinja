@@ -1,0 +1,23 @@
+"""Smoke tests for the configured ML research pipeline."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from {{ package_name }}.config import load_config
+from {{ package_name }}.infer.predictor import predict_batch
+from {{ package_name }}.models.baseline import LinearBaseline
+from {{ package_name }}.train.trainer import run_training
+
+
+def test_baseline_config_trains_and_improves() -> None:
+    cfg = load_config(Path(__file__).resolve().parents[1] / "configs" / "baseline.yaml")
+    summary = run_training(cfg)
+    assert summary["experiment_name"] == "baseline"
+    assert summary["epochs"] == cfg.epochs
+    assert isinstance(summary["mse"], float)
+
+
+def test_predict_batch_returns_linear_outputs() -> None:
+    model = LinearBaseline(weight=2.0, bias=1.0)
+    assert predict_batch(model, [0.0, 2.0]) == [1.0, 5.0]

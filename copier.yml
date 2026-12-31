@@ -1,0 +1,76 @@
+_min_copier_version: "9.0.0"
+_templates_suffix: .jinja
+_subdirectory: "templates/{{ project_type }}"
+_exclude:
+  - ".git"
+  - "__pycache__"
+  - "*.pyc"
+  - ".pytest_cache"
+  - ".ruff_cache"
+  - ".venv"
+  - "node_modules"
+
+project_type:
+  type: str
+  help: "Choose the project template type"
+  choices:
+    "Full-Stack Web Platform (FastAPI + Vue 3 + OpenAPI->TS)": fullstack-fastapi-vue
+    "Python Backend / Worker Service (FastAPI + Domain-First)": python-service
+    "ML / Robotics Research & Experimentation (src + configs + scripts)": ml-research
+    "Python CLI / Reusable Library (uv + src layout)": python-cli-lib
+  default: fullstack-fastapi-vue
+
+project_name:
+  type: str
+  help: "Human-readable project name (e.g. My Platform)"
+  default: "My Project"
+  validator: "{% if not project_name.strip() %}project_name must not be empty{% endif %}"
+
+project_slug:
+  type: str
+  help: "Repository / kebab-case directory slug (e.g. my-platform)"
+  default: "{{ project_name.lower().strip().replace(' ', '-').replace('_', '-') }}"
+  validator: "{% if not (project_slug | regex_search('^[a-z][a-z0-9-]*$')) %}Must match ^[a-z][a-z0-9-]*${% endif %}"
+
+package_name:
+  type: str
+  help: "Python importable snake_case package name (e.g. my_platform)"
+  default: "{{ project_slug.replace('-', '_') }}"
+  validator: "{% if not (package_name | regex_search('^[a-z][a-z0-9_]*$')) %}Must match ^[a-z][a-z0-9_]*${% endif %}"
+
+description:
+  type: str
+  help: "One-line project summary"
+  default: "A structured, AI-friendly project with automated architecture guardrails."
+
+author_name:
+  type: str
+  help: "Author or organization name"
+  default: "Pytorchlover"
+
+python_version:
+  type: str
+  help: "Target Python version"
+  choices:
+    - "3.11"
+    - "3.12"
+    - "3.13"
+  default: "3.12"
+
+include_worker:
+  type: bool
+  help: "Include a decoupled background worker runtime (strictly isolated from HTTP routers)?"
+  default: true
+  when: "{{ project_type in ['fullstack-fastapi-vue', 'python-service'] }}"
+
+api_port:
+  type: int
+  help: "Default backend API port"
+  default: 8000
+  when: "{{ project_type in ['fullstack-fastapi-vue', 'python-service'] }}"
+
+web_port:
+  type: int
+  help: "Default frontend dev server port"
+  default: 5173
+  when: "{{ project_type == 'fullstack-fastapi-vue' }}"

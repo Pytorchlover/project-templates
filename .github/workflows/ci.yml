@@ -1,0 +1,28 @@
+name: Verify Templates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Lint template repository
+        run: |
+          uv sync --group dev
+          uv run ruff check tests
+          uv run ruff format --check tests
+      - name: Render and verify all 4 templates end-to-end
+        run: uv run pytest -v

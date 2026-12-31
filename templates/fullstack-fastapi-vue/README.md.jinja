@@ -1,0 +1,25 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Quick Start
+
+```bash
+make sync
+make check
+```
+
+Run backend and frontend dev servers in two terminals:
+
+```bash
+make dev-backend   # FastAPI on http://127.0.0.1:{{ api_port }}
+make dev-web       # Vite + Vue 3 on http://127.0.0.1:{{ web_port }}
+```
+
+## Commands
+
+- `make check` — Backend Ruff + `import-linter` + pytest + frontend lint/typecheck/test/build + OpenAPI drift check
+- `make openapi` — Regenerate `web/src/generated/openapi.ts` from backend FastAPI OpenAPI schema
+- `make format` — Auto-format backend and frontend
+
+See [AGENTS.md](AGENTS.md) and [docs/README.md](docs/README.md).

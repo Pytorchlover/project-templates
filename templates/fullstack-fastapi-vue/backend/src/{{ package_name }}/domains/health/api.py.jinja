@@ -1,0 +1,15 @@
+"""Health check HTTP routes."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+from {{ package_name }}.domains.health.schemas import HealthResponse
+from {{ package_name }}.domains.health.service import check_health
+
+router = APIRouter(tags=["health"])
+
+
+@router.get("/health", response_model=HealthResponse)
+def get_health() -> HealthResponse:
+    return check_health()

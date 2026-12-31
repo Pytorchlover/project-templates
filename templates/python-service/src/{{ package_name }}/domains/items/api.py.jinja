@@ -1,0 +1,24 @@
+"""HTTP routes for the example `items` domain."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, status
+
+from {{ package_name }}.domains.items.schemas import (
+    ItemCreate,
+    ItemListResponse,
+    ItemRead,
+)
+from {{ package_name }}.domains.items.service import create_item, get_item_list
+
+router = APIRouter(prefix="/items", tags=["items"])
+
+
+@router.get("", response_model=ItemListResponse)
+def list_items_endpoint() -> ItemListResponse:
+    return get_item_list()
+
+
+@router.post("", response_model=ItemRead, status_code=status.HTTP_201_CREATED)
+def create_item_endpoint(payload: ItemCreate) -> ItemRead:
+    return create_item(payload)

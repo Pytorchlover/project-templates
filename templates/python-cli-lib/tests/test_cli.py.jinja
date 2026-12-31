@@ -1,0 +1,23 @@
+"""CLI smoke tests for {{ project_name }}."""
+
+from __future__ import annotations
+
+import pytest
+
+from {{ package_name }}.cli import main
+from {{ package_name }}.core.greeting import format_greeting
+
+
+def test_format_greeting_trims_whitespace() -> None:
+    assert format_greeting("  Alice  ") == "Hello, Alice!"
+
+
+def test_format_greeting_rejects_empty() -> None:
+    with pytest.raises(ValueError, match="must not be empty"):
+        format_greeting("   ")
+
+
+def test_cli_hello_prints_greeting(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["hello", "--name", "Copier"])
+    assert code == 0
+    assert capsys.readouterr().out.strip() == "Hello, Copier!"

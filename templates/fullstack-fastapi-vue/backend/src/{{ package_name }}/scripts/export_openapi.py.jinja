@@ -1,0 +1,30 @@
+"""Export a deterministic OpenAPI JSON document."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from {{ package_name }}.api import app
+
+
+def render_openapi_json() -> str:
+    return json.dumps(app.openapi(), indent=2, sort_keys=True) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Export OpenAPI JSON")
+    parser.add_argument("--output", type=Path, default=None)
+    args = parser.parse_args()
+    rendered = render_openapi_json()
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered, encoding="utf-8")
+    else:
+        print(rendered, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
