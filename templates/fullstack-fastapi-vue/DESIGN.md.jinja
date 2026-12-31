@@ -2,8 +2,9 @@
 
 > Single source of truth for colors, radii, spacing, and typography lives in
 > `web/src/styles/tokens.css`. Raw `#hex` colors outside `tokens.css`, font sizes
-> below `12px`, and file-size ceilings (`<= 350` lines) are enforced automatically
-> by `web/src/designContracts.test.ts`.
+> below `12px`, `:focus-visible` / `prefers-reduced-motion` baselines, and file-size
+> ceilings (`<= 350` lines across `.vue/.ts/.css/.scss/.less`) are enforced
+> automatically by `web/src/designContracts.test.ts`.
 
 ## 1. Visual Clarity & Dual Anomaly Signals
 

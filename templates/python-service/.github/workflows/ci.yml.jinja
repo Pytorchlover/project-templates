@@ -15,3 +15,4 @@ jobs:
           python-version: "{{ python_version }}"
       - run: uv sync --group dev
       - run: make check
+      - run: make smoke

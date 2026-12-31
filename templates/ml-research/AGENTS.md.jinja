@@ -1,56 +1,36 @@
 # {{ project_name }} — Agent Guardrails
 
-`CLAUDE.md` references this file only. Experiment layout, layer boundaries,
-artifact hygiene, and living-doc links are enforced by `make check`.
+`CLAUDE.md` imports this file only. Layer boundaries, artifact/size hygiene,
+and living-doc links are enforced by `make check`.
 
 ## Directory Contract
 
-```text
-configs/                  # Declarative YAML experiment configs (no hardcoded hyperparams)
-scripts/                  # Thin runnable entrypoints (train, eval, export)
-src/{{ package_name }}/
-├── __init__.py           # Version only
-├── config.py             # Typed config schema & YAML loader
-├── data/                 # Datasets, loaders, transforms
-├── models/               # Model definitions (MUST NOT import train/ or infer/)
-├── train/                # Training loops & optimization
-├── eval/                 # Metrics & evaluation logic
-└── infer/                # Inference & serving wrappers
-tests/                    # Unit tests + test_architecture_contracts.py
-docs/
-├── README.md             # Living docs index
-├── rules/                # Project-specific redlines & compute/storage boundaries
-├── decisions/            # Architecture Decision Records
-├── experiments/          # Experiment logs & ablations
-└── archive/              # Historical read-only archive
-outputs/                  # Git-ignored runtime artifacts, logs, checkpoints
-```
+| Path | Responsibility / Boundary |
+|---|---|
+| `configs/` & `scripts/` | Declarative YAML configs; thin runnable entrypoints (`train`, `eval`, `export`) |
+| `src/{{ package_name }}/config.py` | Typed config schema & YAML loader (only non-init top-level module) |
+| `src/{{ package_name }}/{data/,models/}` | Datasets & models (`models/` never imports `train/`, `infer/`, or `scripts/`) |
+| `src/{{ package_name }}/{train/,eval/,infer/}` | Training loops, metrics, inference (`src/` never imports `scripts/`) |
+| `tests/` | Unit tests + `test_architecture_contracts.py` |
+| `outputs/`, `checkpoints/`, `data/` | Git-ignored runtime artifacts, datasets, and weights |
+| `docs/{README.md,rules/,decisions/,experiments/,archive/}` | Living docs; `archive/` is read-only history |
 
-## Engineering Principles & PR Discipline
+## Non-Mechanized Engineering Principles
 
-1. **Minimal Necessary Change**: Touch only files needed for the task; avoid
-   speculative abstractions or drive-by refactors.
-2. **Config-Driven & Explicit Errors**: Hyperparameters belong in `configs/*.yaml`;
-   never swallow exceptions or silently fall back on missing data/weights.
-3. **One-Way Dependencies**: `models/` never imports `train/` or `infer/`; nothing
-   under `src/{{ package_name }}/` imports from `scripts/`.
-4. **Never Commit Weights or Stray Root Files**: Keep checkpoints/datasets in
-   git-ignored `data/` and `outputs/`; never drop scripts or `.md` at repo root.
-5. **Tidy First & Independent Review**: Separate pure refactors from behavior
-   changes (target `<= 500` diff lines/PR). Authors never self-review; follow repo
-   gates first, falling back to generic PR review SOP (`heart-pr-review`).
+- **Minimal change & no root litter**: Touch only task-related files; never drop scripts or `.md` at repo root.
+- **Config-driven & explicit errors**: Hyperparameters live in `configs/*.yaml`; never swallow exceptions or silently fall back on missing data/weights.
+- **No weights or large binaries in git**: Keep checkpoints, media, and datasets (>5 MiB) strictly in git-ignored paths.
+- **Why-only comments**: Code comments explain *why* (invariants, math assumptions, pitfalls), never restate *what* the next line does (public docstrings and non-obvious algorithms are fine).
+- **Tidy First & independent review**: Separate pure refactors from behavior changes (target `<= 500` diff lines/PR). Authors never self-review; repo gates win over generic review SOP (`heart-pr-review`).
 
 ## L3 High-Risk Paths (Deep Review + Explicit Approval)
 
 - `AGENTS.md`, `docs/rules/**`, `.github/**`, `tests/test_architecture_contracts.py`
 - Data/checkpoint storage paths, dataset mutation scripts, evaluation metric definitions
 
-## On-Demand Docs
+## On-Demand Docs & Verification
 
-- Compute, dataset read-only rules, and GPU boundaries: [docs/rules/project-context.md](docs/rules/project-context.md)
-- Living documentation index: [docs/README.md](docs/README.md)
-
-## Verification
+- Compute, read-only datasets & GPU boundaries: [docs/rules/project-context.md](docs/rules/project-context.md) · Index: [docs/README.md](docs/README.md)
 
 ```bash
 make check

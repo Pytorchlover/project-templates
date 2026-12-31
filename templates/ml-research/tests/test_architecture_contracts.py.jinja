@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import re
+import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -11,8 +12,32 @@ PKG_ROOT = REPO_ROOT / "src" / "{{ package_name }}"
 ALLOWED_ROOT_DOCS = frozenset({"README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md"})
 ALLOWED_TOP_LEVEL_PY = frozenset({"__init__.py", "config.py"})
 FORBIDDEN_ARTIFACT_SUFFIXES = frozenset(
-    {".pt", ".pth", ".ckpt", ".onnx", ".safetensors", ".h5"}
+    {
+        ".pt",
+        ".pth",
+        ".ckpt",
+        ".onnx",
+        ".safetensors",
+        ".h5",
+        ".parquet",
+        ".mp4",
+        ".mkv",
+    }
 )
+TOP_LEVEL_IGNORED_DIRS = frozenset(
+    {
+        ".git",
+        ".venv",
+        ".pytest_cache",
+        ".ruff_cache",
+        "outputs",
+        "checkpoints",
+        "data",
+        "wandb",
+        "mlruns",
+    }
+)
+MAX_TRACKED_FILE_BYTES = 5 * 1024 * 1024
 MAX_FILE_LINES = 400
 MAX_FUNCTION_LINES = 80
 
@@ -21,14 +46,34 @@ def _iter_pkg_py() -> list[Path]:
     return sorted(p for p in PKG_ROOT.rglob("*.py") if "__pycache__" not in p.parts)
 
 
+def _resolve_from_import(path: Path, node: ast.ImportFrom) -> set[str]:
+    resolved: set[str] = set()
+    if node.level > 0:
+        pkg_parts = list(path.relative_to(PKG_ROOT.parent).parent.parts)
+        drop = node.level - 1
+        base_parts = pkg_parts[: max(0, len(pkg_parts) - drop)]
+        if node.module:
+            base_parts.extend(node.module.split("."))
+        base = ".".join(base_parts)
+    else:
+        base = node.module or ""
+    if not base:
+        return resolved
+    resolved.add(base)
+    for alias in node.names:
+        if alias.name != "*":
+            resolved.add(f"{base}.{alias.name}")
+    return resolved
+
+
 def _imported_modules(path: Path) -> set[str]:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     imports: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             imports.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            imports.add(node.module)
+        elif isinstance(node, ast.ImportFrom):
+            imports.update(_resolve_from_import(path, node))
     return imports
 
 
@@ -83,17 +128,42 @@ def test_src_never_imports_scripts() -> None:
     )
 
 
-def test_no_model_weights_inside_source_tree() -> None:
-    ignored_dirs = {".git", ".venv", "outputs", "checkpoints", "data"}
-    bad: list[str] = []
+def test_no_model_weights_or_large_files_in_source_tree() -> None:
+    bad_suffix: list[str] = []
+    oversized: list[str] = []
     for path in REPO_ROOT.rglob("*"):
-        if any(part in ignored_dirs for part in path.parts):
+        if not path.is_file():
             continue
-        if path.is_file() and path.suffix.lower() in FORBIDDEN_ARTIFACT_SUFFIXES:
-            bad.append(path.relative_to(REPO_ROOT).as_posix())
-    assert bad == [], (
-        f"Model weights must live in git-ignored outputs/ or checkpoints/: {bad}"
+        rel = path.relative_to(REPO_ROOT)
+        if rel.parts[0] in TOP_LEVEL_IGNORED_DIRS or "__pycache__" in rel.parts:
+            continue
+        if path.suffix.lower() in FORBIDDEN_ARTIFACT_SUFFIXES:
+            bad_suffix.append(rel.as_posix())
+        if path.stat().st_size > MAX_TRACKED_FILE_BYTES:
+            oversized.append(f"{rel.as_posix()} ({path.stat().st_size} bytes)")
+    assert bad_suffix == [], (
+        f"Artifacts/weights must live in git-ignored outputs/ or data/: {bad_suffix}"
     )
+    assert oversized == [], f"Keep large files (>5 MiB) out of source tree: {oversized}"
+
+
+def test_gitignore_covers_artifact_paths() -> None:
+    gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    for required in ("/outputs/", "/checkpoints/", "/data/"):
+        assert required in gitignore, f"Missing {required} in .gitignore"
+    if (REPO_ROOT / ".git").exists():
+        for sample in (
+            "outputs/run.log",
+            "checkpoints/model.pt",
+            "data/raw.parquet",
+            "weights.safetensors",
+        ):
+            proc = subprocess.run(
+                ["git", "check-ignore", "-q", sample],
+                cwd=REPO_ROOT,
+                check=False,
+            )
+            assert proc.returncode == 0, f"Git must ignore {sample}"
 
 
 def test_file_and_function_size_limits() -> None:

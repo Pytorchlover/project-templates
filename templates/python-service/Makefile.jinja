@@ -1,4 +1,4 @@
-.PHONY: sync dev lint format arch test check openapi{% if include_worker %} worker{% endif %}
+.PHONY: sync dev lint format arch test smoke check openapi{% if include_worker %} worker{% endif %}
 
 sync:
 	uv sync --group dev
@@ -22,6 +22,9 @@ arch:
 
 test:
 	uv run pytest -q
+
+smoke:
+	uv run python -m {{ package_name }}.scripts.smoke_http
 
 openapi:
 	uv run python -m {{ package_name }}.scripts.export_openapi

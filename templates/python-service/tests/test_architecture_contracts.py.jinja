@@ -6,8 +6,6 @@ import ast
 import re
 from pathlib import Path
 
-from fastapi.routing import APIRoute
-
 from {{ package_name }}.api import app
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -22,15 +20,44 @@ def _iter_pkg_py() -> list[Path]:
     return sorted(p for p in PKG_ROOT.rglob("*.py") if "__pycache__" not in p.parts)
 
 
+def _resolve_from_import(path: Path, node: ast.ImportFrom) -> set[str]:
+    resolved: set[str] = set()
+    if node.level > 0:
+        pkg_parts = list(path.relative_to(PKG_ROOT.parent).parent.parts)
+        drop = node.level - 1
+        base_parts = pkg_parts[: max(0, len(pkg_parts) - drop)]
+        if node.module:
+            base_parts.extend(node.module.split("."))
+        base = ".".join(base_parts)
+    else:
+        base = node.module or ""
+    if not base:
+        return resolved
+    resolved.add(base)
+    for alias in node.names:
+        if alias.name != "*":
+            resolved.add(f"{base}.{alias.name}")
+    return resolved
+
+
 def _imported_modules(path: Path) -> set[str]:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     imports: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             imports.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            imports.add(node.module)
+        elif isinstance(node, ast.ImportFrom):
+            imports.update(_resolve_from_import(path, node))
     return imports
+
+
+def _is_http_router_import(mod: str) -> bool:
+    pkg = "{{ package_name }}"
+    return (
+        mod == f"{pkg}.api"
+        or mod.startswith(f"{pkg}.api.")
+        or (mod.startswith(f"{pkg}.") and (mod.endswith(".api") or ".api." in mod))
+    )
 
 
 def test_no_stray_root_files() -> None:
@@ -59,7 +86,7 @@ def test_domain_logic_never_imports_http_routers() -> None:
         if path.name == "api.py":
             continue
         for mod in sorted(_imported_modules(path)):
-            if mod == "{{ package_name }}.api" or mod.endswith(".api"):
+            if _is_http_router_import(mod):
                 violations.append(f"{path.relative_to(REPO_ROOT)} -> {mod}")
     assert violations == [], (
         f"Domain logic must not import api.py routers: {violations}"
@@ -73,24 +100,58 @@ def test_worker_never_imports_http_routers() -> None:
         if not path.is_file():
             continue
         for mod in sorted(_imported_modules(path)):
-            if mod == "{{ package_name }}.api" or mod.endswith(".api"):
+            if _is_http_router_import(mod):
                 violations.append(f"{path.relative_to(REPO_ROOT)} -> {mod}")
     assert violations == [], (
         f"Worker runtime must call domain services, never HTTP routers: {violations}"
     )
 {% endif %}
 
+def _schema_uses_named_model(schema: object) -> bool:
+    if not isinstance(schema, dict):
+        return False
+    if "$ref" in schema:
+        return True
+    if schema.get("type") == "array":
+        return _schema_uses_named_model(schema.get("items"))
+    for key in ("anyOf", "oneOf"):
+        variants = schema.get(key)
+        if isinstance(variants, list):
+            non_null = [v for v in variants if v != {"type": "null"}]
+            if non_null and all(_schema_uses_named_model(v) for v in non_null):
+                return True
+    return False
+
+
 def test_all_api_routes_declare_response_model() -> None:
+    spec = app.openapi()
     missing: list[str] = []
-    for route in app.routes:
-        if not isinstance(route, APIRoute):
+    checked = 0
+    for path, path_item in spec.get("paths", {}).items():
+        if not path.startswith("/api/"):
             continue
-        if not route.path.startswith("/api/"):
-            continue
-        if route.response_model is None:
-            missing.append(f"{','.join(sorted(route.methods))} {route.path}")
+        for method, operation in path_item.items():
+            if method.lower() not in {"get", "post", "put", "patch", "delete"}:
+                continue
+            checked += 1
+            responses = operation.get("responses", {})
+            ok_codes = [c for c in responses if c.startswith("2") and c != "204"]
+            if not ok_codes:
+                continue
+            has_model = all(
+                _schema_uses_named_model(
+                    responses[code]
+                    .get("content", {})
+                    .get("application/json", {})
+                    .get("schema")
+                )
+                for code in ok_codes
+            )
+            if not has_model:
+                missing.append(f"{method.upper()} {path}")
+    assert checked > 0, "Expected at least one /api/* route in OpenAPI schema"
     assert missing == [], (
-        f"Every /api/* route must declare an explicit response_model: {missing}"
+        f"Every /api/* route must declare a named Pydantic response_model: {missing}"
     )
 
 

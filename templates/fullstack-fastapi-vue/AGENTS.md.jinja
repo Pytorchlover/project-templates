@@ -1,76 +1,40 @@
 # {{ project_name }} — Agent Guardrails
 
-`CLAUDE.md` references this file only. Backend domain boundaries, OpenAPI-to-TS
-sync, living-doc links, and frontend design/size ratchets are enforced by `make check`.
+`CLAUDE.md` imports this file only. Structural boundaries, OpenAPI-to-TS sync,
+doc links, and frontend token/a11y/size ratchets are enforced by `make check`.
 
 ## Directory Contract
 
-```text
-backend/
-├── pyproject.toml
-├── src/{{ package_name }}/
-│   ├── __init__.py          # Version only
-│   ├── api.py               # FastAPI app assembly & router mounting only
+| Path | Responsibility / Boundary |
+|---|---|
+| `backend/src/{{ package_name }}/api.py` | FastAPI app assembly & router mounting only |
 {% if include_worker -%}
-│   ├── worker.py            # Worker entrypoint (never imports HTTP routers)
+| `backend/src/{{ package_name }}/worker.py` & `worker_runtime/` | Background loops; never import `api.py` routers |
 {% endif -%}
-│   ├── core/                # Shared infra (config, logging, db, security)
-│   ├── domains/             # Coarse-grained business domains (4–10 max)
-│   │   ├── health/          # schemas.py -> service.py -> api.py
-│   │   └── items/           # Golden example: schemas -> queries -> service -> api
-{% if include_worker -%}
-│   ├── worker_runtime/      # Background loops (calls domain services/queries)
-{% endif -%}
-│   └── scripts/             # One-off ops & export_openapi.py
-└── tests/                   # Backend tests + test_architecture_contracts.py
-web/
-├── scripts/sync-openapi.mjs # Exports backend OpenAPI -> src/generated/openapi.ts
-└── src/
-    ├── styles/tokens.css    # Single source of truth for colors/radii/type scale
-    ├── api/                 # Typed HTTP client wrappers
-    ├── generated/           # Auto-generated OpenAPI TypeScript types (do not edit)
-    ├── composables/         # Reusable stateful Vue composables (use*.ts)
-    ├── components/<domain>/ # Focused UI components (<= 350 lines each)
-    ├── views/               # Route-level page views
-    └── designContracts.test.ts
-docs/
-├── README.md                # Living documentation index
-├── rules/                   # Project environment, redlines, and release boundaries
-├── decisions/               # Architecture Decision Records (ADRs)
-├── plans/                   # Active implementation plans
-└── archive/                 # Historical read-only archive
-```
+| `backend/src/{{ package_name }}/core/` | Shared infra (config, db, auth); never imports `domains/` |
+| `backend/src/{{ package_name }}/domains/<name>/` | One-way: `schemas -> queries -> service -> api` (4–10 domains) |
+| `backend/src/{{ package_name }}/scripts/` | One-off ops, `export_openapi.py`, `smoke_http.py` |
+| `web/src/{styles/tokens.css,api/,generated/}` | Design tokens; typed client; auto-generated OpenAPI TS |
+| `web/src/{composables/,components/<domain>/,views/}` | Vue composables, focused components (`<= 350` lines), views |
+| `docs/{README.md,rules/,decisions/,plans/,archive/}` | Living docs; `archive/` is read-only history |
 
-## Engineering Principles & PR Discipline
+## Non-Mechanized Engineering Principles
 
-1. **No Root Litter & Domain Boundaries**: Never drop loose `.md`/`.py` at repo
-   root or add top-level `.py` under `backend/src/{{ package_name }}/`. Keep
-   `schemas -> queries -> service -> api` one-way; `core/` never imports `domains/`;
-   every `/api/*` route must declare `response_model`.
-2. **OpenAPI Single Source of Truth**: After changing backend routes or schemas,
-   run `make openapi` so `web/src/generated/openapi.ts` stays byte-for-byte synced.
-3. **Minimal Necessary Change & Safe Evolution**: Validate external input once at
-   API boundary; never swallow exceptions; use Expand-Contract for DB migrations.
-4. **Tidy First & Independent Review**: Separate pure refactors from behavior
-   changes; target `<= 500` diff lines/PR (justify `> 1000`). Authors never
-   self-review; follow repo gates first, falling back to generic PR review SOP
-   (`heart-pr-review`). UI changes require real-page verification, not mocks alone.
+- **Minimal change & no root litter**: Touch only files needed for the task; never drop loose `.md`/`.py` at root or new top-level `.py` in `backend/src/{{ package_name }}/`.
+- **Single-boundary validation & explicit errors**: Validate external input once via Pydantic v2; declare `response_model` on every `/api/*` route; never swallow exceptions; use Expand-Contract DB migrations.
+- **Why-only comments**: Code comments explain *why* (invariants, constraints, pitfalls), never restate *what* the next line does (public docstrings and non-obvious algorithms are fine).
+- **OpenAPI sync**: Run `make openapi` whenever backend routes or schemas change.
+- **Tidy First & independent review**: Separate pure refactors from behavior changes; target `<= 500` diff lines/PR (justify `> 1000`). Authors never self-review; repo gates win over generic review SOP (`heart-pr-review`). UI changes require real-page verification, not mocks alone.
 
 ## L3 High-Risk Paths (Deep Review + Explicit Approval)
 
-- `AGENTS.md`, `DESIGN.md`, `docs/rules/**`, `.github/**`,
-  `backend/tests/test_architecture_contracts.py`
-- Database migrations, auth/RBAC/credential paths, data backfill/write scripts,
-  production deployment scripts
+- `AGENTS.md`, `DESIGN.md`, `docs/rules/**`, `.github/**`, `backend/tests/test_architecture_contracts.py`
+- DB migrations, auth/RBAC/credentials, backfill/write scripts, production deploy scripts
 
-## On-Demand Docs
+## On-Demand Docs & Verification
 
-- Frontend UI judgment rules: [DESIGN.md](DESIGN.md)
-- Environment, redlines, and deploy authorization: [docs/rules/project-context.md](docs/rules/project-context.md)
-- Living documentation index: [docs/README.md](docs/README.md)
-
-## Verification (Run Before Finishing)
+- UI judgment: [DESIGN.md](DESIGN.md) · Redlines & deploy scope: [docs/rules/project-context.md](docs/rules/project-context.md) · Index: [docs/README.md](docs/README.md)
 
 ```bash
-make check
+make check && make smoke
 ```

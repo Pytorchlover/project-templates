@@ -1,49 +1,34 @@
 # {{ project_name }} — Agent Guardrails
 
-`CLAUDE.md` references this file only. Structural boundaries, size limits, and
-living-doc links are enforced automatically by `make check`.
+`CLAUDE.md` imports this file only. Structural boundaries, size limits, and
+living-doc links are enforced by `make check`.
 
 ## Directory Contract
 
-```text
-src/{{ package_name }}/
-├── __init__.py       # Package version & public exports only
-├── cli.py            # Thin CLI argument parser & subcommand dispatch
-├── commands/         # One module per CLI subcommand (parses args, formats output)
-└── core/             # Pure business logic (MUST NOT import cli.py or commands/)
-tests/                # Unit tests + test_architecture_contracts.py
-docs/
-├── README.md         # Living documentation index
-├── rules/            # Project-specific redlines & authorization boundaries
-├── decisions/        # Architecture Decision Records (ADRs)
-├── plans/            # Active implementation plans
-└── archive/          # Historical read-only archive (excluded from active context)
-```
+| Path | Responsibility / Boundary |
+|---|---|
+| `src/{{ package_name }}/__init__.py` | Package version & public exports only |
+| `src/{{ package_name }}/cli.py` | Thin argument parser & subcommand dispatch |
+| `src/{{ package_name }}/commands/` | One module per subcommand (parses args, formats output) |
+| `src/{{ package_name }}/core/` | Pure business logic (never imports `cli.py` or `commands/`) |
+| `tests/` | Unit tests + `test_architecture_contracts.py` |
+| `docs/{README.md,rules/,decisions/,plans/,archive/}` | Living docs; `archive/` is read-only history |
 
-## Engineering Principles & PR Discipline
+## Non-Mechanized Engineering Principles
 
-1. **Minimal Necessary Change**: Touch only files required by the task; avoid
-   speculative abstractions, unused helpers, or drive-by refactors.
-2. **Validate Once & Fail Explicitly**: Validate CLI inputs at the command
-   boundary; never swallow exceptions or add silent fallback chains.
-3. **Tidy First & Small PRs**: Keep structural refactors separate from behavior
-   changes; target `<= 500` diff lines per PR (explain explicitly if `> 1000`).
-4. **No Root Litter**: Never create loose `.md` or `.py` files at repo root.
-5. **Independent Review**: Authors never self-review. Follow repo gates first;
-   when no repo-specific review flow overrides it, use the generic PR review SOP
-   (e.g. `heart-pr-review`).
+- **Minimal change & no root litter**: Touch only task-related files; never drop loose `.md`/`.py` at repo root or new top-level `.py` in `src/{{ package_name }}/`.
+- **Validate once & fail explicitly**: Validate inputs at command boundaries; never swallow exceptions or add silent fallback chains.
+- **Why-only comments**: Code comments explain *why* (invariants, constraints, pitfalls), never restate *what* the next line does (public docstrings and non-obvious algorithms are fine).
+- **Tidy First & independent review**: Separate pure refactors from behavior changes; target `<= 500` diff lines/PR (justify `> 1000`). Authors never self-review; repo gates win over generic review SOP (`heart-pr-review`).
 
 ## L3 High-Risk Paths (Deep Review + Explicit Approval)
 
 - `AGENTS.md`, `docs/rules/**`, `.github/**`, `tests/test_architecture_contracts.py`
-- Release / packaging / publishing scripts or credential handling
+- Release, packaging, publishing scripts, or credential handling
 
-## On-Demand Docs
+## On-Demand Docs & Verification
 
-- Project environment, redlines, and release boundaries: [docs/rules/project-context.md](docs/rules/project-context.md)
-- Living documentation index: [docs/README.md](docs/README.md)
-
-## Verification (Run Before Finishing)
+- Redlines & release scope: [docs/rules/project-context.md](docs/rules/project-context.md) · Index: [docs/README.md](docs/README.md)
 
 ```bash
 make check

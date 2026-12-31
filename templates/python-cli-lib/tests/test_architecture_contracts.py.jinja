@@ -18,14 +18,34 @@ def _iter_pkg_py() -> list[Path]:
     return sorted(p for p in PKG_ROOT.rglob("*.py") if "__pycache__" not in p.parts)
 
 
+def _resolve_from_import(path: Path, node: ast.ImportFrom) -> set[str]:
+    resolved: set[str] = set()
+    if node.level > 0:
+        pkg_parts = list(path.relative_to(PKG_ROOT.parent).parent.parts)
+        drop = node.level - 1
+        base_parts = pkg_parts[: max(0, len(pkg_parts) - drop)]
+        if node.module:
+            base_parts.extend(node.module.split("."))
+        base = ".".join(base_parts)
+    else:
+        base = node.module or ""
+    if not base:
+        return resolved
+    resolved.add(base)
+    for alias in node.names:
+        if alias.name != "*":
+            resolved.add(f"{base}.{alias.name}")
+    return resolved
+
+
 def _imported_modules(path: Path) -> set[str]:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     imports: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             imports.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            imports.add(node.module)
+        elif isinstance(node, ast.ImportFrom):
+            imports.update(_resolve_from_import(path, node))
     return imports
 
 
