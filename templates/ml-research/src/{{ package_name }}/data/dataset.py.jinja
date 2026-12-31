@@ -1,0 +1,17 @@
+"""Deterministic synthetic dataset for smoke tests and baseline checks."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Sample:
+    x: float
+    y: float
+
+
+def build_synthetic_dataset(
+    *, scale: float = 2.0, bias: float = 0.5, count: int = 10
+) -> list[Sample]:
+    return [Sample(x=float(i), y=scale * float(i) + bias) for i in range(count)]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 from fastapi.routing import APIRoute
@@ -12,7 +13,9 @@ from {{ package_name }}.api import app
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = BACKEND_ROOT.parent
 PKG_ROOT = BACKEND_ROOT / "src" / "{{ package_name }}"
-ALLOWED_ROOT_DOCS = frozenset({"README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md"})
+ALLOWED_ROOT_DOCS = frozenset(
+    {"README.md", "AGENTS.md", "CLAUDE.md", "DESIGN.md", "CHANGELOG.md"}
+)
 ALLOWED_TOP_LEVEL_PY = frozenset({"__init__.py", "api.py"{% if include_worker %}, "worker.py"{% endif %}})
 MAX_FILE_LINES = 400
 MAX_FUNCTION_LINES = 80
@@ -116,3 +119,28 @@ def test_file_and_function_size_limits() -> None:
     assert fn_violations == [], (
         f"Extract helpers from oversized functions: {fn_violations}"
     )
+
+
+def _strip_fenced_code(text: str) -> str:
+    return re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+
+
+def test_no_broken_relative_doc_links() -> None:
+    link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+    docs = [p for p in REPO_ROOT.glob("*.md") if p.name in ALLOWED_ROOT_DOCS]
+    docs.extend(
+        p
+        for p in sorted((REPO_ROOT / "docs").rglob("*.md"))
+        if "archive" not in p.relative_to(REPO_ROOT / "docs").parts
+    )
+    broken: list[str] = []
+    for doc in docs:
+        body = _strip_fenced_code(doc.read_text(encoding="utf-8"))
+        for raw_target in link_re.findall(body):
+            target = raw_target.strip().split("#", 1)[0].split("?", 1)[0]
+            if not target or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+                continue
+            resolved = (doc.parent / target).resolve()
+            if not resolved.exists():
+                broken.append(f"{doc.relative_to(REPO_ROOT)} -> {raw_target}")
+    assert broken == [], f"Fix broken relative doc links: {broken}"

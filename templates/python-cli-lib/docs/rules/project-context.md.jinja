@@ -1,0 +1,20 @@
+# {{ project_name }} — Project Context & Redlines
+
+> Fill this file on Day 0 (takes ~5 minutes). Keep it concise and factual.
+
+## 1. Environment & Tooling
+
+- Target runtime / OS: <!-- e.g. Linux Python {{ python_version }} via uv -->
+- External dependencies or services: <!-- e.g. none / internal API URL -->
+
+## 2. Absolute Redlines
+
+- Read-only sources (never write or mutate): <!-- list if any -->
+- Data/secrets forbidden in git or logs: <!-- credentials, PII, raw captures -->
+- External network / upload restrictions: <!-- list if any -->
+
+## 3. Release & Authorization Boundaries
+
+- Allowed autonomously: local checks (`make check`), opening PRs on feature branches.
+- Requires explicit human approval: publishing packages, pushing to external remotes,
+  modifying governance files (`AGENTS.md`, `docs/rules/**`, `.github/**`).

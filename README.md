@@ -54,11 +54,11 @@ uvx copier update
 
 ## 每套模板内置的「AI 防腐 5 件套」
 
-1. **精简 `AGENTS.md` + `CLAUDE.md`**：明确目录地图、文档落点（只准写进 `docs/{rules,decisions,plans}/`，禁止根目录堆 `.md`）、最小必要变更原则和统一验证命令。
+1. **精简 `AGENTS.md` + `CLAUDE.md` + `docs/rules/project-context.md`**：内置不可机械化工程原则（最小必要变更、边界单次校验、Tidy First、PR ≤ 500 行、作者禁自审）、本项目 L3 高风险路径清单、Day-0 项目红线填空页，以及 `docs/archive/` 归档隔离（全栈模板额外内置 `DESIGN.md`）；通用的 L0–L3 审查方法论交给外部 PR 审查 Skill（如 `heart-pr-review`），仓库内不堆几千字流程文档。
 2. **开箱示范模块（Golden Example）**：每套模板都带一个极简可运行、可单测的示范域/模块，让 AI 代理一进入仓库就有现成结构可模仿。
-3. **可执行架构契约测试 (`tests/test_architecture_contracts.py`)**：通过 AST 静态校验顶层文件白名单、单向分层依赖、文件行数与函数长度上限；违规时报错信息直接给出拆分落点指引。
+3. **可执行架构契约测试 (`tests/test_architecture_contracts.py`)**：通过 AST 与正则静态校验顶层文件白名单、单向分层依赖、文件行数与函数长度上限、以及**活文档相对死链检测**；违规时报错信息直接给出修复指引。
 4. **统一校验入口 (`Makefile`)**：全部模板统一支持 `make lint`、`make test`、`make check`。
-5. **模板自身 CI 验证**：本仓库自带 `tests/test_templates.py`，对 4 套模板逐一真实渲染并跑通各自的 `ruff`、架构契约测试与单元/前端检查。
+5. **模板自身 CI 验证**：本仓库自带 `tests/test_templates.py`，对 4 套模板逐一真实渲染并跑通各自的 `ruff`、架构契约测试、活文档死链检查与单元/前端检查。
 
 ---
 

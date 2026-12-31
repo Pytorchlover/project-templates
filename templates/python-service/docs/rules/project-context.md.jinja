@@ -1,0 +1,20 @@
+# {{ project_name }} — Project Context & Redlines
+
+> Fill this file on Day 0 (takes ~5 minutes). Keep it concise and factual.
+
+## 1. Environment, Ports & Dependencies
+
+- API port: `{{ api_port }}`
+- Database / storage / external services: <!-- host, port, test DB isolation rule -->
+
+## 2. Absolute Redlines
+
+- Read-only external sources: <!-- buckets/tables that must never be mutated -->
+- Secrets & privacy: <!-- env file paths (0600), forbidden logs/commits -->
+- Required audit events: <!-- login, token, delete, backfill, external API calls -->
+
+## 3. Release & Authorization Boundaries
+
+- Allowed autonomously: local checks (`make check`), isolated test-DB tests, feature PRs.
+- Requires explicit human approval: production DB migrations (backup -> verify -> migrate),
+  data backfills, live service restarts, `.env` edits, governance file changes.

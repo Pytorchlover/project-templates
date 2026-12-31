@@ -1,8 +1,8 @@
 # {{ project_name }} — Agent Guardrails
 
 `CLAUDE.md` references this file only. Architecture boundaries, dependency
-direction, OpenAPI contracts, and file-size ceilings are enforced automatically
-by `make check` (`tests/test_architecture_contracts.py` + `import-linter`).
+direction, OpenAPI contracts, living-doc links, and size limits are enforced
+automatically by `make check`.
 
 ## Directory Contract (Domain-First FastAPI)
 
@@ -24,25 +24,42 @@ src/{{ package_name }}/
 tests/                   # Automated tests + test_architecture_contracts.py
 docs/
 ├── README.md            # Living documentation index
+├── rules/               # Project environment, redlines, and release boundaries
 ├── decisions/           # Architecture Decision Records (ADRs)
-└── plans/               # Active implementation plans
+├── plans/               # Active implementation plans
+└── archive/             # Historical read-only archive
 ```
 
-## Non-Negotiable Rules
+## Engineering Principles & PR Discipline
 
-1. **No New Top-Level `.py` Files**: Every new feature goes inside an existing or
-   coarse-grained domain package under `src/{{ package_name }}/domains/<domain>/`.
-2. **One-Way Domain Layering**: Inside each domain, dependencies flow strictly
-   `schemas.py -> queries.py -> service.py -> api.py`.
-   - `api.py` holds HTTP routes only (Pydantic validation, auth, calling service).
-   - `core/` never imports `domains/` or `api.py`.
+1. **No New Top-Level `.py` Files**: Every new feature lives in `core/` or a
+   coarse-grained domain under `src/{{ package_name }}/domains/<domain>/`.
+2. **One-Way Domain Layering**: `schemas.py -> queries.py -> service.py -> api.py`.
+   `core/` never imports `domains/` or `api.py`;
 {% if include_worker -%}
-   - `worker.py` and `worker_runtime/` never import `api.py` or `domains/*/api.py`.
+   `worker.py` and `worker_runtime/` never import HTTP routers.
 {% endif -%}
-3. **Explicit Response Models**: Every `/api/*` endpoint must declare `response_model`.
-4. **No Root Litter**: Never drop ad-hoc `.md` or `.py` files in the repo root.
-5. **Minimal Necessary Change & Size Limits**: Modules <= 400 lines, functions <= 80
-   lines, Ruff complexity <= 12. Split by responsibility rather than relaxing gates.
+   Every `/api/*` endpoint must declare an explicit `response_model`.
+3. **Minimal Necessary Change & Boundary Validation**: Validate external input once
+   at the API boundary with Pydantic v2; avoid redundant abstractions and never
+   swallow exceptions or add silent retry chains.
+4. **Safe Schema Evolution**: Use Expand-Contract migrations; never combine
+   destructive renames/drops with active reads in one PR.
+5. **Tidy First & Independent Review**: Keep refactors separate from behavior
+   changes; target `<= 500` diff lines/PR (justify `> 1000`). Authors never
+   self-review; follow repo gates first, falling back to generic PR review SOP
+   (`heart-pr-review`).
+
+## L3 High-Risk Paths (Deep Review + Explicit Approval)
+
+- `AGENTS.md`, `docs/rules/**`, `.github/**`, `tests/test_architecture_contracts.py`
+- Database migrations, auth/RBAC/credential paths, data backfill/write scripts,
+  production deployment scripts
+
+## On-Demand Docs
+
+- Environment, redlines, and deploy authorization: [docs/rules/project-context.md](docs/rules/project-context.md)
+- Living documentation index: [docs/README.md](docs/README.md)
 
 ## Verification (Run Before Finishing)
 

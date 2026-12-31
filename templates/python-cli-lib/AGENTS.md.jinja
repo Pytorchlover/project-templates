@@ -1,7 +1,7 @@
 # {{ project_name }} — Agent Guardrails
 
-`CLAUDE.md` references this file only. Architecture boundaries, file-size limits,
-and root-directory hygiene are enforced by automated tests (`make check`).
+`CLAUDE.md` references this file only. Structural boundaries, size limits, and
+living-doc links are enforced automatically by `make check`.
 
 ## Directory Contract
 
@@ -14,28 +14,37 @@ src/{{ package_name }}/
 tests/                # Unit tests + test_architecture_contracts.py
 docs/
 ├── README.md         # Living documentation index
+├── rules/            # Project-specific redlines & authorization boundaries
 ├── decisions/        # Architecture Decision Records (ADRs)
-└── plans/            # Active implementation plans
+├── plans/            # Active implementation plans
+└── archive/          # Historical read-only archive (excluded from active context)
 ```
 
-## Non-Negotiable Rules
+## Engineering Principles & PR Discipline
 
-1. **No Root Litter**: Never create loose `.md`, `.py`, or `.sh` files in the
-   repository root. Put notes/plans in `docs/plans/` and ADRs in `docs/decisions/`.
-2. **Respect Layering**: `core/` stays framework-free and never imports `cli` or
-   `commands/`. Put reusable logic in `core/`, CLI wiring in `commands/`.
-3. **Minimal Necessary Change**: Modify only files directly needed for the task.
-   Do not introduce speculative abstractions, unused helpers, or swallowed errors.
-4. **Stay Within Size Limits**: Keep modules <= 400 lines and functions <= 80 lines.
-   When a test fails with a size or boundary error, follow its split hint instead
-   of relaxing the limit.
+1. **Minimal Necessary Change**: Touch only files required by the task; avoid
+   speculative abstractions, unused helpers, or drive-by refactors.
+2. **Validate Once & Fail Explicitly**: Validate CLI inputs at the command
+   boundary; never swallow exceptions or add silent fallback chains.
+3. **Tidy First & Small PRs**: Keep structural refactors separate from behavior
+   changes; target `<= 500` diff lines per PR (explain explicitly if `> 1000`).
+4. **No Root Litter**: Never create loose `.md` or `.py` files at repo root.
+5. **Independent Review**: Authors never self-review. Follow repo gates first;
+   when no repo-specific review flow overrides it, use the generic PR review SOP
+   (e.g. `heart-pr-review`).
+
+## L3 High-Risk Paths (Deep Review + Explicit Approval)
+
+- `AGENTS.md`, `docs/rules/**`, `.github/**`, `tests/test_architecture_contracts.py`
+- Release / packaging / publishing scripts or credential handling
+
+## On-Demand Docs
+
+- Project environment, redlines, and release boundaries: [docs/rules/project-context.md](docs/rules/project-context.md)
+- Living documentation index: [docs/README.md](docs/README.md)
 
 ## Verification (Run Before Finishing)
 
 ```bash
 make check
-# Equivalent commands:
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest -q
 ```

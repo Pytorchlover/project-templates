@@ -1,0 +1,20 @@
+# {{ project_name }} — Project Context & Redlines
+
+> Fill this file on Day 0 (takes ~5 minutes). Keep it concise and factual.
+
+## 1. Compute, Storage & Data Paths
+
+- Training / inference hardware: <!-- e.g. GPU nodes, VRAM constraints -->
+- Dataset & checkpoint roots: <!-- external storage paths; never commit into git -->
+
+## 2. Absolute Redlines
+
+- Read-only dataset buckets/directories: <!-- never overwrite or delete -->
+- Privacy & external upload boundaries: <!-- real-person media, credentials -->
+- Reproducibility rules: <!-- fixed seeds, locked config/checkpoint provenance -->
+
+## 3. Execution & Authorization Boundaries
+
+- Allowed autonomously: CPU unit tests (`make check`), isolated small-scale smoke runs.
+- Requires explicit human approval: long GPU runs on shared nodes, dataset overwrites,
+  governance changes (`AGENTS.md`, `docs/rules/**`, `.github/**`).

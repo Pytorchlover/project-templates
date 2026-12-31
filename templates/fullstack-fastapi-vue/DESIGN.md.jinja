@@ -1,0 +1,32 @@
+# {{ project_name }} UI Design Judgment Rules
+
+> Single source of truth for colors, radii, spacing, and typography lives in
+> `web/src/styles/tokens.css`. Raw `#hex` colors outside `tokens.css`, font sizes
+> below `12px`, and file-size ceilings (`<= 350` lines) are enforced automatically
+> by `web/src/designContracts.test.ts`.
+
+## 1. Visual Clarity & Dual Anomaly Signals
+
+- Never rely on color alone to indicate errors, warnings, or degraded states;
+  pair semantic color tokens with clear text, icons, or pattern cues.
+- Use monospace + `font-variant-numeric: tabular-nums` for numbers, timestamps,
+  and counts; keep prose labels in the UI sans-serif font.
+
+## 2. Information Density & De-noising
+
+1. **Lean headers**: Keep page headers to an `h1` plus one primary action row;
+   avoid explanatory paragraphs beneath titles.
+2. **Hide zero-count anomaly badges**: When error/pending/alert counts are `0`,
+   hide red/warning badges instead of painting neutral states in alarm colors.
+3. **Badge budget**: At most `2` badges per card or row (1 primary state + 1
+   anomaly/highlight); express secondary metadata as plain text separated by `·`.
+4. **No redundant labels**: Do not duplicate toggle state text (`: On / Off`)
+   when the control itself conveys state; move long explanations to tooltips or
+   empty states.
+
+## 3. Motion & Accessibility
+
+- Respect `@media (prefers-reduced-motion: reduce)` on all transitions and
+  animations, rendering the final state directly when reduced motion is enabled.
+- Preserve visible keyboard focus styles (`:focus-visible`) on all interactive
+  controls.

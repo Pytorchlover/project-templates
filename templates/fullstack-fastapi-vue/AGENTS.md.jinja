@@ -1,7 +1,7 @@
 # {{ project_name }} — Agent Guardrails
 
 `CLAUDE.md` references this file only. Backend domain boundaries, OpenAPI-to-TS
-sync, and frontend design/size ratchets are enforced automatically by `make check`.
+sync, living-doc links, and frontend design/size ratchets are enforced by `make check`.
 
 ## Directory Contract
 
@@ -35,24 +35,39 @@ web/
     └── designContracts.test.ts
 docs/
 ├── README.md                # Living documentation index
+├── rules/                   # Project environment, redlines, and release boundaries
 ├── decisions/               # Architecture Decision Records (ADRs)
-└── plans/                   # Active implementation plans
+├── plans/                   # Active implementation plans
+└── archive/                 # Historical read-only archive
 ```
 
-## Non-Negotiable Rules
+## Engineering Principles & PR Discipline
 
-1. **No Root Litter**: Never create ad-hoc `.md` or `.py` files at repo root.
-2. **Backend Domain Boundaries**: No new top-level `.py` files under
-   `backend/src/{{ package_name }}/`. Keep `schemas -> queries -> service -> api`
-   strictly one-way; `core/` never imports `domains/`; every `/api/*` route must
-   declare `response_model`.
-3. **OpenAPI Single Source of Truth**: After changing backend API schemas or
-   routes, run `make openapi` so `web/src/generated/openapi.ts` stays in sync.
-4. **Frontend Guardrails**: Use CSS custom properties from `web/src/styles/tokens.css`
-   (no raw `#hex` colors in components), keep font sizes >= 12px, respect
-   `prefers-reduced-motion`, and keep `.vue`/`.ts` files <= 350 lines.
-5. **Minimal Necessary Change**: Change only files directly needed for the task;
-   never relax architecture or design contract limits.
+1. **No Root Litter & Domain Boundaries**: Never drop loose `.md`/`.py` at repo
+   root or add top-level `.py` under `backend/src/{{ package_name }}/`. Keep
+   `schemas -> queries -> service -> api` one-way; `core/` never imports `domains/`;
+   every `/api/*` route must declare `response_model`.
+2. **OpenAPI Single Source of Truth**: After changing backend routes or schemas,
+   run `make openapi` so `web/src/generated/openapi.ts` stays byte-for-byte synced.
+3. **Minimal Necessary Change & Safe Evolution**: Validate external input once at
+   API boundary; never swallow exceptions; use Expand-Contract for DB migrations.
+4. **Tidy First & Independent Review**: Separate pure refactors from behavior
+   changes; target `<= 500` diff lines/PR (justify `> 1000`). Authors never
+   self-review; follow repo gates first, falling back to generic PR review SOP
+   (`heart-pr-review`). UI changes require real-page verification, not mocks alone.
+
+## L3 High-Risk Paths (Deep Review + Explicit Approval)
+
+- `AGENTS.md`, `DESIGN.md`, `docs/rules/**`, `.github/**`,
+  `backend/tests/test_architecture_contracts.py`
+- Database migrations, auth/RBAC/credential paths, data backfill/write scripts,
+  production deployment scripts
+
+## On-Demand Docs
+
+- Frontend UI judgment rules: [DESIGN.md](DESIGN.md)
+- Environment, redlines, and deploy authorization: [docs/rules/project-context.md](docs/rules/project-context.md)
+- Living documentation index: [docs/README.md](docs/README.md)
 
 ## Verification (Run Before Finishing)
 
